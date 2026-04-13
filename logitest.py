@@ -49,24 +49,30 @@ def sympy2py(expr):
 
 class Solver:
     DEFAULT_MODEL = 'anthropic/claude-sonnet-4-5'
+    EFFORT_NORMAL = 'No explanations. Only the final simplified form.'
+    EFFORT_EXTRA = 'Provide step-by-step explanations of your reasoning.'
 
     MAIN_PROMPT = """
     You are a mathematician well-versed in logic and set theory.
     Provide the simplest form of the following expression.
-    No explanations. Only the final simplified form.
+    {effort}
     Use Python boolean logic syntax.
     Output as text.
+    Ensure that the simplified expression is the entire last line of output.
+    Do not enclose final expression in code blocks or markdown formatting.
 
     {expression}
     """.strip()
 
     @classmethod
-    def simplify(cls, expression):
+    def simplify(cls, expression, extra_effort=False):
         """
         Simplify the expression using the specified model.
         """
 
-        prompt = cls.MAIN_PROMPT.format(expression=expression)
+        effort = cls.EFFORT_EXTRA if extra_effort else cls.EFFORT_NORMAL
+
+        prompt = cls.MAIN_PROMPT.format(effort=effort, expression=expression)
 
         model = os.getenv('NEWSCAN_LLM_MODEL', cls.DEFAULT_MODEL)
         key = os.getenv('LOGITEST_LLM_MODEL_API_KEY')
@@ -87,6 +93,7 @@ class LogiTest:
 
     def __init__(self, *args, **kwargs):
         self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
+        self.extra_effort = kwargs.get('extra_effort', False)
 
     def run(self):
         """ Run the tests """
@@ -99,12 +106,13 @@ class LogiTest:
 
         exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
 
-        tables = []
+        tables, extra_effort = [], self.extra_effort
         for i, exp in enumerate(exps, start=1):
             ref_sol = simplify_logic(exp)
 
             solver = Solver()
-            llm_sol = solver.simplify(sympy2py(exp))
+            llm_sol = solver.simplify(sympy2py(exp), extra_effort=extra_effort)
+
             try:
                 llm_sol = to_dnf(py2sympy(llm_sol))
             except SympifyError as e:
@@ -122,7 +130,7 @@ class LogiTest:
             tables.append(table)
 
         print(tabulate(tables, headers='keys', tablefmt='grid'))
-        print(f'res: {sum(_['result'] for _ in tables)/len(tables)}')
+        print(f'res: {sum(_['result'] for _ in tables)/max(1, len(tables))}')
 
         return 0
 
@@ -131,13 +139,16 @@ def main():
     description = 'LogiTest'
     parser = ArgumentParser(description=description)
     parser.add_argument('-n', '--num-exprs', dest='num_exprs', type=int, default=1)
+    parser.add_argument(
+        '-e', '--extra-effort', dest='extra_effort', action='store_true', default=False
+    )
 
     args = parser.parse_args()
-    num_exprs = args.num_exprs
+    num_exprs, extra_effort = args.num_exprs, args.extra_effort
 
     retval = 0
 
-    logitest = LogiTest(num_exprs=num_exprs)
+    logitest = LogiTest(num_exprs=num_exprs, extra_effort=extra_effort)
     try:
         retval = logitest.run()
     except (BrokenPipeError, KeyboardInterrupt) as e:
