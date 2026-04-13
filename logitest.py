@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+
+"""
+LogiTest
+"""
+
+from argparse import ArgumentParser
+import os
+from pathlib import Path
+# import random; random.seed(1024)  # noqa
+from random import choice, sample  # noqa
+PROJECT_ROOT = Path(__file__).absolute().parents[1]
+import sys; sys.path.append(str(PROJECT_ROOT))  # noqa
+
+import llm  #noqa
+
+from sympy import And, Not, Or, symbols, to_dnf  # noqa
+from sympy import simplify_logic  # noqa
+from sympy.core.sympify import SympifyError  # noqa
+
+from tabulate import tabulate  # noqa
+
+
+def generate(symbols_):
+    """ Generate a random boolean expression """
+
+    NUM_SYMBOLS = 2
+
+    exp = sample((And, Or), k=1)[0](*sample(symbols_, k=NUM_SYMBOLS))
+
+    for i in range(5):
+        exp = sample((And, Or), k=1)[0](*sample(symbols_, k=1) + [exp])
+        exp = [Not(exp), exp][int(choice((True, False)))]
+
+    return exp
+
+
+def py2sympy(expr):
+    """ Translate boolean expression from Python to Sympy syntax. """
+
+    return str(expr).replace('and', '&').replace('or', '|').replace('not', '~ ')
+
+
+def sympy2py(expr):
+    """ Translate boolean expression from SymPy to Python syntax. """
+
+    return str(expr).replace('&', 'and').replace('|', 'or').replace('~', 'not ')
+
+
+class Solver:
+    DEFAULT_MODEL = 'anthropic/claude-sonnet-4-5'
+
+    MAIN_PROMPT = """
+    You are a mathematician well-versed in logic and set theory.
+    Provide the simplest form of the following expression.
+    No explanations. Only the final simplified form.
+    Use Python boolean logic syntax.
+    Output as text.
+
+    {expression}
+    """.strip()
+
+    @classmethod
+    def simplify(cls, expression):
+        """
+        Simplify the expression using the specified model.
+        """
+
+        prompt = cls.MAIN_PROMPT.format(expression=expression)
+
+        model = os.getenv('NEWSCAN_LLM_MODEL', cls.DEFAULT_MODEL)
+        key = os.getenv('LOGITEST_LLM_MODEL_API_KEY')
+
+        model = llm.get_model(model)
+        model.key = key
+
+        result = model.prompt(prompt)
+        result_text = result.text().strip()
+        result_text = result_text.rstrip('\n').split('\n')[-1]
+
+        return result_text
+
+
+class LogiTest:
+    NUM_EXPRS = 1
+    VARS = symbols('a, b, c')
+
+    def __init__(self, *args, **kwargs):
+        self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
+
+    def run(self):
+        """ Run the tests """
+
+        a, b, c = self.VARS
+        exps = DEFAULT_EXPRESSIONS = [  # noqa
+            (a & b & c) | (~a & b),
+            (a & c) | (~a & b) | (b & c),
+        ]
+
+        exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
+
+        tables = []
+        for i, exp in enumerate(exps, start=1):
+            ref_sol = simplify_logic(exp)
+
+            solver = Solver()
+            llm_sol = solver.simplify(sympy2py(exp))
+            try:
+                llm_sol = to_dnf(py2sympy(llm_sol))
+            except SympifyError as e:
+                assert e
+                continue
+
+            table = {}
+
+            table['#'] = i
+            table['expression'] = str(exp)
+            table['ref-solution'] = str(ref_sol)
+            table['llm-solution'] = str(llm_sol)
+            table['result'] = int(ref_sol == llm_sol)
+
+            tables.append(table)
+
+        print(tabulate(tables, headers='keys', tablefmt='grid'))
+        print(f'res: {sum(_['result'] for _ in tables)/len(tables)}')
+
+        return 0
+
+
+def main():
+    description = 'LogiTest'
+    parser = ArgumentParser(description=description)
+    parser.add_argument('-n', '--num-exprs', dest='num_exprs', type=int, default=1)
+
+    args = parser.parse_args()
+    num_exprs = args.num_exprs
+
+    retval = 0
+
+    logitest = LogiTest(num_exprs=num_exprs)
+    try:
+        retval = logitest.run()
+    except (BrokenPipeError, KeyboardInterrupt) as e:
+        assert e
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        retval = 1
+
+    return retval
+
+
+if __name__ == '__main__':
+    retval = main()
+    sys.exit(retval)

@@ -1,0 +1,11 @@
+[project]
+name = "logitest"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.14"
+dependencies = [
+    "llm>=0.30",
+    "llm-anthropic>=0.24",
+    "sympy>=1.14.0",
+    "tabulate==0.10.0",
+]
