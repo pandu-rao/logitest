@@ -257,6 +257,7 @@ dependencies = [
     { name = "llm-anthropic" },
     { name = "sympy" },
     { name = "tabulate" },
+    { name = "tqdm" },
 ]
 
 [package.metadata]
@@ -265,6 +266,7 @@ requires-dist = [
     { name = "llm-anthropic", specifier = ">=0.24" },
     { name = "sympy", specifier = ">=1.14.0" },
     { name = "tabulate", specifier = "==0.10.0" },
+    { name = "tqdm", specifier = ">=4.67.3" },
 ]
 
 [[package]]

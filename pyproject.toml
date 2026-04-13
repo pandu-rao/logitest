@@ -8,4 +8,5 @@ dependencies = [
     "llm-anthropic>=0.24",
     "sympy>=1.14.0",
     "tabulate==0.10.0",
+    "tqdm>=4.67.3",
 ]

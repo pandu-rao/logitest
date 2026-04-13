@@ -19,6 +19,7 @@ from sympy import simplify_logic  # noqa
 from sympy.core.sympify import SympifyError  # noqa
 
 from tabulate import tabulate  # noqa
+from tqdm import tqdm  # noqa
 
 import logging  # noqa
 logging.basicConfig(
@@ -117,7 +118,7 @@ class LogiTest:
         exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
 
         tables, extra_effort = [], self.extra_effort
-        for i, exp in enumerate(exps, start=1):
+        for i, exp in tqdm(enumerate(exps, start=1), total=len(exps)):
             ref_sol = simplify_logic(exp)
 
             solver = Solver()
