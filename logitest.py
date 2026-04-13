@@ -20,6 +20,15 @@ from sympy.core.sympify import SympifyError  # noqa
 
 from tabulate import tabulate  # noqa
 
+import logging  # noqa
+logging.basicConfig(
+    filename='logs/logitest.log',
+    filemode='a',
+    level=logging.INFO,
+    datefmt='%Y-%m-%dT%H:%M:%S',
+    format='%(asctime)s %(filename)s:%(lineno)d %(levelname)s %(message)s',
+)
+
 
 def generate(symbols_):
     """ Generate a random boolean expression """
@@ -82,6 +91,7 @@ class Solver:
 
         result = model.prompt(prompt)
         result_text = result.text().strip()
+        logging.info(expression); logging.info(result_text)  # noqa
         result_text = result_text.rstrip('\n').split('\n')[-1]
 
         return result_text
