@@ -66,9 +66,9 @@ class Solver:
     Provide the simplest form of the following expression.
     {effort}
     Use Python boolean logic syntax.
-    Output as text.
+    Output as Markdown. No emojis. No unicode.
     Ensure that the simplified expression is the entire last line of output.
-    Do not enclose final expression in code blocks or markdown formatting.
+    Do not enclose final expression in code blocks or Markdown formatting.
 
     {expression}
     """.strip()
