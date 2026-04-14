@@ -9,7 +9,7 @@ LogiTest is a benchmarking tool that evaluates the ability of large language
 models (LLMs) to simplify boolean logic expressions. It generates random
 boolean expressions, computes a reference solution using SymPy's symbolic
 logic engine, queries an LLM for its simplified form, and compares the two
-results to produce an accuracy score.
+results to produce an accuracy score. Results are appended to a csv file.
 
 ***
 ***
@@ -39,12 +39,12 @@ $ uv sync
 
 ## Configuration
 
-- Set the LLM model via the `NEWSCAN_LLM_MODEL` environment variable
+- Set the LLM model via the `LOGITEST_LLM_MODEL` environment variable
   (default: `anthropic/claude-sonnet-4-5`)
 - Set the API key via the `LOGITEST_LLM_MODEL_API_KEY` environment variable
 
 ```bash
-export NEWSCAN_LLM_MODEL=anthropic/claude-sonnet-4-5
+export LOGITEST_LLM_MODEL=anthropic/claude-sonnet-4-5
 export LOGITEST_LLM_MODEL_API_KEY=your-api-key-here
 ```
 
@@ -72,6 +72,8 @@ $ python logitest.py
 ```bash
 $ python logitest.py
 $ python logitest.py --num-exprs 2
+$ python logitest.py --num-exprs 2 --num-tries 2
+$ python logitest.py --num-exprs 2 --num-tries 2 --extra-effort
 ```
 
 The output is a grid table showing each expression, the reference
