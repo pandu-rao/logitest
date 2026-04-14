@@ -5,6 +5,8 @@ LogiTest
 """
 
 from argparse import ArgumentParser
+import csv
+from datetime import datetime
 import os
 from pathlib import Path
 # import random; random.seed(1024)  # noqa
@@ -21,9 +23,11 @@ from sympy.core.sympify import SympifyError  # noqa
 from tabulate import tabulate  # noqa
 from tqdm import tqdm  # noqa
 
+APP_NAME = 'logitest'
+
 import logging  # noqa
 logging.basicConfig(
-    filename='logs/logitest.log',
+    filename=f'logs/{APP_NAME}.log',
     filemode='a',
     level=logging.INFO,
     datefmt='%Y-%m-%dT%H:%M:%S',
@@ -102,12 +106,18 @@ class LogiTest:
     NUM_EXPRS = 1
     NUM_TRIES, MAX_TRIES = 1, 5
     VARS = symbols('a, b, c')
+    DATA_DIR = PROJECT_ROOT / APP_NAME / 'data'
 
     def __init__(self, *args, **kwargs):
         self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
         num_tries = kwargs.get('num_tries', self.NUM_TRIES)
         self.num_tries = min(num_tries, self.MAX_TRIES)
         self.extra_effort = kwargs.get('extra_effort', False)
+
+        self.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        self.csv_file = self.DATA_DIR / f'{APP_NAME}.csv'
+
+        return
 
     def run(self):
         """ Run the tests """
@@ -121,6 +131,7 @@ class LogiTest:
         exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
 
         logging.info('---begin---')
+        model = os.getenv('LOGITEST_LLM_MODEL', Solver.DEFAULT_MODEL)
         solver = Solver()
         tables, extra_effort = [], self.extra_effort
         for i, exp in tqdm(enumerate(exps, start=1), total=len(exps)):
@@ -141,13 +152,20 @@ class LogiTest:
             table = {}
 
             table['#'] = i
+            table['timestamp'] = datetime.now().isoformat()
             table['expression'] = str(exp)
             table['ref-solution'] = str(ref_sol)
             table['llm-solution'] = str(llm_sol)
-            table['result'] = int(ref_sol == llm_sol)
+            table['model'] = model
             table['tries'] = j + 1
+            table['extra-effort'] = int(extra_effort)
+            table['result'] = int(ref_sol == llm_sol)
 
             tables.append(table)
+
+        if not tables:
+            logging.info('No results.'); print('No results.')  # noqa
+            return 1
 
         correct = sum(_['result'] for _ in tables)
         attempts = sum(_['tries'] for _ in tables)
@@ -155,8 +173,22 @@ class LogiTest:
         result = f'res: {result}'
 
         table = tabulate(tables, headers='keys', tablefmt='grid')
-
         logging.info('\n' + table); print(table)  # noqa
+        [_.pop('#') for _ in tables]
+
+        fieldnames = tables[0].keys()
+        write_header = not self.csv_file.exists()
+        write_header = write_header or not self.csv_file.stat().st_size
+        with open(self.csv_file, 'a') as f:
+            writer = csv.DictWriter(
+                f, fieldnames=fieldnames, delimiter=',',
+                quotechar='"', quoting=csv.QUOTE_NONNUMERIC,
+            )
+
+            if write_header:
+                writer.writeheader()
+            writer.writerows(tables)
+
         logging.info(result); print(result)  # noqa
         logging.info('===end===')
 
