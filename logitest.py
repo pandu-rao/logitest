@@ -113,6 +113,7 @@ class LogiTest:
         num_tries = kwargs.get('num_tries', self.NUM_TRIES)
         self.num_tries = min(num_tries, self.MAX_TRIES)
         self.extra_effort = kwargs.get('extra_effort', False)
+        self.include_defaults = kwargs.get('include_defaults', False)
 
         self.DATA_DIR.mkdir(parents=True, exist_ok=True)
         self.csv_file = self.DATA_DIR / f'{APP_NAME}.csv'
@@ -123,11 +124,12 @@ class LogiTest:
         """ Run the tests """
 
         a, b, c = self.VARS
-        exps = DEFAULT_EXPRESSIONS = [  # noqa
+        DEFAULT_EXPRESSIONS = [
             (a & b & c) | (~a & b),
             (a & c) | (~a & b) | (b & c),
         ]
 
+        exps = DEFAULT_EXPRESSIONS if self.include_defaults else []
         exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
 
         logging.info('---begin---')
@@ -203,16 +205,21 @@ def main():
     parser.add_argument(
         '-e', '--extra-effort', dest='extra_effort', action='store_true', default=False
     )
+    parser.add_argument(
+        '-d', '--include-defaults', dest='include_defaults', action='store_true', default=False
+    )
 
     args = parser.parse_args()
-    num_exprs, num_tries, extra_effort = (
-        args.num_exprs, args.num_tries, args.extra_effort,
+    num_exprs, num_tries, extra_effort, include_defaults = (
+        args.num_exprs, args.num_tries,
+        args.extra_effort, args.include_defaults,
     )
 
     retval = 0
 
     logitest = LogiTest(
-        num_exprs=num_exprs, num_tries=num_tries, extra_effort=extra_effort
+        num_exprs=num_exprs, num_tries=num_tries,
+        extra_effort=extra_effort, include_defaults=include_defaults,
     )
 
     try:
