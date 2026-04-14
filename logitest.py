@@ -100,10 +100,13 @@ class Solver:
 
 class LogiTest:
     NUM_EXPRS = 1
+    NUM_TRIES, MAX_TRIES = 1, 5
     VARS = symbols('a, b, c')
 
     def __init__(self, *args, **kwargs):
         self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
+        num_tries = kwargs.get('num_tries', self.NUM_TRIES)
+        self.num_tries = min(num_tries, self.MAX_TRIES)
         self.extra_effort = kwargs.get('extra_effort', False)
 
     def run(self):
@@ -117,18 +120,23 @@ class LogiTest:
 
         exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
 
+        logging.info('---begin---')
+        solver = Solver()
         tables, extra_effort = [], self.extra_effort
         for i, exp in tqdm(enumerate(exps, start=1), total=len(exps)):
-            ref_sol = simplify_logic(exp)
+            ref_sol, llm_sol = simplify_logic(exp), ''
 
-            solver = Solver()
-            llm_sol = solver.simplify(sympy2py(exp), extra_effort=extra_effort)
+            py_exp = sympy2py(exp)
+            for j in range(self.num_tries):
+                llm_sol = solver.simplify(py_exp, extra_effort=extra_effort)
 
-            try:
-                llm_sol = to_dnf(py2sympy(llm_sol))
-            except SympifyError as e:
-                assert e
-                continue
+                try:
+                    llm_sol = to_dnf(py2sympy(llm_sol))
+                    if ref_sol == llm_sol:
+                        break
+                except SympifyError as e:
+                    assert e
+                    continue
 
             table = {}
 
@@ -137,11 +145,20 @@ class LogiTest:
             table['ref-solution'] = str(ref_sol)
             table['llm-solution'] = str(llm_sol)
             table['result'] = int(ref_sol == llm_sol)
+            table['tries'] = j + 1
 
             tables.append(table)
 
-        print(tabulate(tables, headers='keys', tablefmt='grid'))
-        print(f'res: {sum(_['result'] for _ in tables)/max(1, len(tables))}')
+        correct = sum(_['result'] for _ in tables)
+        attempts = sum(_['tries'] for _ in tables)
+        result = round(correct / max(1, attempts), 2)
+        result = f'res: {result}'
+
+        table = tabulate(tables, headers='keys', tablefmt='grid')
+
+        logging.info('\n' + table); print(table)  # noqa
+        logging.info(result); print(result)  # noqa
+        logging.info('===end===')
 
         return 0
 
@@ -150,16 +167,22 @@ def main():
     description = 'LogiTest'
     parser = ArgumentParser(description=description)
     parser.add_argument('-n', '--num-exprs', dest='num_exprs', type=int, default=1)
+    parser.add_argument('-t', '--num-tries', dest='num_tries', type=int, default=1)
     parser.add_argument(
         '-e', '--extra-effort', dest='extra_effort', action='store_true', default=False
     )
 
     args = parser.parse_args()
-    num_exprs, extra_effort = args.num_exprs, args.extra_effort
+    num_exprs, num_tries, extra_effort = (
+        args.num_exprs, args.num_tries, args.extra_effort,
+    )
 
     retval = 0
 
-    logitest = LogiTest(num_exprs=num_exprs, extra_effort=extra_effort)
+    logitest = LogiTest(
+        num_exprs=num_exprs, num_tries=num_tries, extra_effort=extra_effort
+    )
+
     try:
         retval = logitest.run()
     except (BrokenPipeError, KeyboardInterrupt) as e:
