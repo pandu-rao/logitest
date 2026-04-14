@@ -84,7 +84,7 @@ class Solver:
 
         prompt = cls.MAIN_PROMPT.format(effort=effort, expression=expression)
 
-        model = os.getenv('NEWSCAN_LLM_MODEL', cls.DEFAULT_MODEL)
+        model = os.getenv('LOGITEST_LLM_MODEL', cls.DEFAULT_MODEL)
         key = os.getenv('LOGITEST_LLM_MODEL_API_KEY')
 
         model = llm.get_model(model)
