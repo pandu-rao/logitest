@@ -169,10 +169,13 @@ class LogiTest:
             logging.info('No results.'); print('No results.')  # noqa
             return 1
 
+        total = len(tables)
         correct = sum(_['result'] for _ in tables)
         attempts = sum(_['tries'] for _ in tables)
-        result = round(correct / max(1, attempts), 2)
-        result = f'res: {result}'
+        avg_tries = round(attempts / total, 2)
+        accuracy = round(correct / total, 2)
+        result = f'accuracy: {accuracy} | avg_tries: {avg_tries}'
+        result += ' | ' + f'correct: {correct}/{total}'
 
         table = tabulate(tables, headers='keys', tablefmt='grid')
         logging.info('\n' + table); print(table)  # noqa
