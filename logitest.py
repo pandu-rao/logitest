@@ -156,11 +156,11 @@ class LogiTest:
             table['#'] = i
             table['timestamp'] = datetime.now().isoformat()
             table['expression'] = str(exp)
-            table['ref-solution'] = str(ref_sol)
-            table['llm-solution'] = str(llm_sol)
+            table['ref_solution'] = str(ref_sol)
+            table['llm_solution'] = str(llm_sol)
             table['model'] = model
             table['tries'] = j + 1
-            table['extra-effort'] = int(extra_effort)
+            table['extra_effort'] = int(extra_effort)
             table['result'] = int(ref_sol == llm_sol)
 
             tables.append(table)
