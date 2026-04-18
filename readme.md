@@ -71,6 +71,7 @@ $ python logitest.py
 
 ```bash
 $ python logitest.py
+$ python logitest.py --include-default
 $ python logitest.py --num-exprs 2
 $ python logitest.py --num-exprs 2 --num-tries 2
 $ python logitest.py --num-exprs 2 --num-tries 2 --extra-effort
@@ -82,7 +83,7 @@ overall accuracy score:
 
 ```
 +-+----------------------------+------------------+----------------------+------+
-|#|expression                  |ref-solution      |llm-solution          |result|
+|#|expression                  |ref_solution      |llm_solution          |result|
 +=+============================+==================+======================+======+
 |1|(b & ~a) | (a & b & c)      |b & (c | ~a)      |(b & ~a) | (a & b & c)|     0|
 +-+----------------------------+------------------+----------------------+------+
