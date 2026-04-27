@@ -44,7 +44,7 @@ def generate(atoms):
     exp = sample((And, Or), k=1)[0](*sample(atoms, k=NUM_SYMBOLS))
 
     for _ in range(MAX_FRAGMENTS - 1):
-        exp = sample((And, Or), k=1)[0](*sample(atoms, k=1) + [exp])
+        exp = choice((And, Or))(*sample(atoms, k=1) + [exp])
         exp = [Not(exp), exp][int(choice((True, False)))]
 
     return exp
@@ -64,6 +64,9 @@ def sympy2py(expr):
 
 class Solver:
     DEFAULT_MODEL = 'anthropic/claude-sonnet-4-5'
+    MODEL = os.getenv('LOGITEST_LLM_MODEL', DEFAULT_MODEL)
+    KEY = os.getenv('LOGITEST_LLM_MODEL_API_KEY')
+
     EFFORT_NORMAL = 'No explanations. Only the final simplified form.'
     EFFORT_EXTRA = 'Provide step-by-step explanations of your reasoning.'
 
@@ -93,11 +96,8 @@ class Solver:
 
         prompt = cls.MAIN_PROMPT.format(effort=effort, expression=expression)
 
-        model = os.getenv('LOGITEST_LLM_MODEL', cls.DEFAULT_MODEL)
-        key = os.getenv('LOGITEST_LLM_MODEL_API_KEY')
-
-        model = llm.get_model(model)
-        model.key = key
+        model, key = cls.DEFAULT_MODEL, cls.KEY
+        model = llm.get_model(model); model.key = key  # noqa
 
         system, schema = cls.SYSTEM_PROMPT, cls.SCHEMA
         result = model.prompt(prompt, system=system, schema=schema)
