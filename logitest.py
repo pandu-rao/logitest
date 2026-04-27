@@ -7,6 +7,7 @@ LogiTest
 from argparse import ArgumentParser
 import csv
 from datetime import datetime
+import json
 import os
 from pathlib import Path
 # import random; random.seed(1024)  # noqa
@@ -66,15 +67,19 @@ class Solver:
     EFFORT_NORMAL = 'No explanations. Only the final simplified form.'
     EFFORT_EXTRA = 'Provide step-by-step explanations of your reasoning.'
 
-    MAIN_PROMPT = """
+    SYSTEM_PROMPT = """
     You are a mathematician well-versed in logic and set theory.
-    Provide the simplest form of the following expression.
-    {effort}
     Use Python boolean logic syntax.
     Output as Markdown. No emojis. No unicode.
     Ensure that the simplified expression is the entire last line of output.
     Do not enclose final expression in code blocks or Markdown formatting.
+    """
 
+    SCHEMA = llm.schema_dsl('expression, solution')
+
+    MAIN_PROMPT = """
+    Provide the simplest form of the following expression.
+    {effort}
     {expression}
     """.strip()
 
@@ -94,12 +99,15 @@ class Solver:
         model = llm.get_model(model)
         model.key = key
 
-        result = model.prompt(prompt)
-        result_text = result.text().strip()
-        logging.info(expression); logging.info(result_text)  # noqa
-        result_text = result_text.rstrip('\n').split('\n')[-1]
+        system, schema = cls.SYSTEM_PROMPT, cls.SCHEMA
+        result = model.prompt(prompt, system=system, schema=schema)
+        result_json = json.loads(result.text())
+        expression = result_json['expression']
+        solution = result_json['solution']
+        solution = solution.split('\n')[-1].strip()
+        logging.info(f'{expression=}'); logging.info(f'{solution=}')  # noqa
 
-        return result_text
+        return solution
 
 
 class LogiTest:
