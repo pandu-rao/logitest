@@ -10,7 +10,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
-# import random; random.seed(1024)  # noqa
+import random  # noqa
 from random import choice, sample  # noqa
 PROJECT_ROOT = Path(__file__).absolute().parents[1]
 import sys; sys.path.append(str(PROJECT_ROOT))  # noqa
@@ -122,6 +122,8 @@ class LogiTest:
         self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
         num_tries = kwargs.get('num_tries', self.NUM_TRIES)
         self.num_tries = min(num_tries, self.MAX_TRIES)
+        self.seed = kwargs.get('seed')
+        random.seed(self.seed)
         self.extra_effort = kwargs.get('extra_effort', False)
         self.include_defaults = kwargs.get('include_defaults', False)
 
@@ -139,7 +141,7 @@ class LogiTest:
             (a & c) | (~a & b) | (b & c),
         ]
 
-        exps = DEFAULT_EXPRESSIONS if self.include_defaults else []
+        exps = DEFAULT_EXPRESSIONS.copy() if self.include_defaults else []
         exps += [generate(self.atoms) for _ in range(self.num_exprs)]
 
         logging.info('---begin---')
@@ -161,10 +163,14 @@ class LogiTest:
                     assert e
                     continue
 
+            is_default = int(exp in DEFAULT_EXPRESSIONS)
+
             table = {}
 
             table['#'] = i
             table['timestamp'] = datetime.now().isoformat()
+            table['is_default'] = is_default
+            table['seed'] = None if is_default else self.seed
             table['expression'] = str(exp)
             table['ref_solution'] = str(ref_sol)
             table['llm_solution'] = str(llm_sol)
@@ -216,6 +222,7 @@ def main():
     parser.add_argument('-a', '--atoms', dest='atoms', type=str, default='a, b, c')
     parser.add_argument('-n', '--num-exprs', dest='num_exprs', type=int, default=1)
     parser.add_argument('-t', '--num-tries', dest='num_tries', type=int, default=1)
+    parser.add_argument('-s', '--seed', dest='seed', type=int, default=None)
     parser.add_argument(
         '-e', '--extra-effort', dest='extra_effort', action='store_true', default=False
     )
@@ -224,15 +231,15 @@ def main():
     )
 
     args = parser.parse_args()
-    atoms, num_exprs, num_tries, extra_effort, include_defaults = (
-        args.atoms, args.num_exprs, args.num_tries,
+    atoms, num_exprs, num_tries, seed, extra_effort, include_defaults = (
+        args.atoms, args.num_exprs, args.num_tries, args.seed,
         args.extra_effort, args.include_defaults,
     )
 
     retval = 0
 
     logitest = LogiTest(
-        atoms=atoms, num_exprs=num_exprs, num_tries=num_tries,
+        atoms=atoms, num_exprs=num_exprs, num_tries=num_tries, seed=seed,
         extra_effort=extra_effort, include_defaults=include_defaults,
     )
 
