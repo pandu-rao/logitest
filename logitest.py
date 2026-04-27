@@ -35,15 +35,15 @@ logging.basicConfig(
 )
 
 
-def generate(symbols_):
+def generate(atoms):
     """ Generate a random boolean expression """
 
     NUM_SYMBOLS, MAX_FRAGMENTS = 2, 5
 
-    exp = sample((And, Or), k=1)[0](*sample(symbols_, k=NUM_SYMBOLS))
+    exp = sample((And, Or), k=1)[0](*sample(atoms, k=NUM_SYMBOLS))
 
     for _ in range(MAX_FRAGMENTS - 1):
-        exp = sample((And, Or), k=1)[0](*sample(symbols_, k=1) + [exp])
+        exp = sample((And, Or), k=1)[0](*sample(atoms, k=1) + [exp])
         exp = [Not(exp), exp][int(choice((True, False)))]
 
     return exp
@@ -105,10 +105,12 @@ class Solver:
 class LogiTest:
     NUM_EXPRS = 1
     NUM_TRIES, MAX_TRIES = 1, 5
-    VARS = symbols('a, b, c')
+    DEFAULT_ATOMS = symbols('a, b, c')
     DATA_DIR = PROJECT_ROOT / APP_NAME / 'data'
 
     def __init__(self, *args, **kwargs):
+        _atoms = kwargs.get('atoms')
+        self.atoms = symbols(_atoms) if _atoms else self.DEFAULT_ATOMS
         self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
         num_tries = kwargs.get('num_tries', self.NUM_TRIES)
         self.num_tries = min(num_tries, self.MAX_TRIES)
@@ -123,14 +125,14 @@ class LogiTest:
     def run(self):
         """ Run the tests """
 
-        a, b, c = self.VARS
+        a, b, c = self.DEFAULT_ATOMS
         DEFAULT_EXPRESSIONS = [
             (a & b & c) | (~a & b),
             (a & c) | (~a & b) | (b & c),
         ]
 
         exps = DEFAULT_EXPRESSIONS if self.include_defaults else []
-        exps += [generate((a, b, c)) for _ in range(self.num_exprs)]
+        exps += [generate(self.atoms) for _ in range(self.num_exprs)]
 
         logging.info('---begin---')
         model = os.getenv('LOGITEST_LLM_MODEL', Solver.DEFAULT_MODEL)
@@ -203,6 +205,7 @@ class LogiTest:
 def main():
     description = 'LogiTest'
     parser = ArgumentParser(description=description)
+    parser.add_argument('-a', '--atoms', dest='atoms', type=str, default='a, b, c')
     parser.add_argument('-n', '--num-exprs', dest='num_exprs', type=int, default=1)
     parser.add_argument('-t', '--num-tries', dest='num_tries', type=int, default=1)
     parser.add_argument(
@@ -213,15 +216,15 @@ def main():
     )
 
     args = parser.parse_args()
-    num_exprs, num_tries, extra_effort, include_defaults = (
-        args.num_exprs, args.num_tries,
+    atoms, num_exprs, num_tries, extra_effort, include_defaults = (
+        args.atoms, args.num_exprs, args.num_tries,
         args.extra_effort, args.include_defaults,
     )
 
     retval = 0
 
     logitest = LogiTest(
-        num_exprs=num_exprs, num_tries=num_tries,
+        atoms=atoms, num_exprs=num_exprs, num_tries=num_tries,
         extra_effort=extra_effort, include_defaults=include_defaults,
     )
 
