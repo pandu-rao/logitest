@@ -103,7 +103,6 @@ class Solver:
         system, schema = cls.SYSTEM_PROMPT, cls.SCHEMA
         result = model.prompt(prompt, system=system, schema=schema)
         result_json = json.loads(result.text())
-        expression = result_json['expression']
         solution = result_json['solution']
         solution = solution.split('\n')[-1].strip()
         logging.info(f'{expression=}'); logging.info(f'{solution=}')  # noqa
