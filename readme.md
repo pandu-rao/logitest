@@ -60,8 +60,7 @@ model interaction. The core flow is:
 
 ## Usage
 
-Run LogiTest with one randomly generated expression (in addition to the
-two built-in default expressions):
+Run LogiTest with one randomly generated expression:
 
 ```bash
 $ python logitest.py
@@ -75,10 +74,12 @@ $ python logitest.py --include-default
 $ python logitest.py --num-exprs 2
 $ python logitest.py --num-exprs 2 --num-tries 2
 $ python logitest.py --num-exprs 2 --num-tries 2 --extra-effort
+$ python logitest.py --num-exprs 2 --num-tries 2 --extra-effort --atoms 'a,b,c,d'
+$ python logitest.py --num-exprs 2 --seed 1024
 ```
 
 The output is a grid table showing each expression, the reference
-solution, the LLM solution, and a pass/fail result, followed by an
+solution, the LLM solution, metadata, and a pass/fail result, followed by an
 overall accuracy score:
 
 ```
@@ -89,5 +90,5 @@ overall accuracy score:
 +-+----------------------------+------------------+----------------------+------+
 |2|(a & c) | (b & c) | (b & ~a)|(a & c) | (b & ~a)|b | (a & c)           |     0|
 +-+----------------------------+------------------+----------------------+------+
-res: 0.0
+accuracy: 0.0 | avg_tries: 1.0 | correct: 0/2
 ```
