@@ -39,11 +39,12 @@ logging.basicConfig(
 def generate(atoms):
     """ Generate a random boolean expression """
 
-    NUM_SYMBOLS, MAX_FRAGMENTS = 2, 5
+    NUM_SYMBOLS, MIN_FRAGMENTS = 2, 5
+    num_fragments = max(MIN_FRAGMENTS, len(atoms)) - 1
 
     exp = sample((And, Or), k=1)[0](*sample(atoms, k=NUM_SYMBOLS))
 
-    for _ in range(MAX_FRAGMENTS - 1):
+    for _ in range(num_fragments):
         exp = choice((And, Or))(*sample(atoms, k=1) + [exp])
         exp = [Not(exp), exp][int(choice((True, False)))]
 
