@@ -104,7 +104,7 @@ class Solver:
         result = model.prompt(prompt, system=system, schema=schema)
         result_json = json.loads(result.text())
         solution = result_json['solution']
-        solution = solution.split('\n')[-1].strip()
+        solution = solution.split('\n')[-1].strip().strip('`')
         logging.info(f'{expression=}'); logging.info(f'{solution=}')  # noqa
 
         return solution
@@ -149,18 +149,19 @@ class LogiTest:
         solver = Solver()
         tables, extra_effort = [], self.extra_effort
         for i, exp in tqdm(enumerate(exps, start=1), total=len(exps)):
-            ref_sol, llm_sol = simplify_logic(exp), ''
+            ref_sol, llm_sol = simplify_logic(exp, force=True), ''
 
             py_exp = sympy2py(exp)
             for j in range(self.num_tries):
                 llm_sol = solver.simplify(py_exp, extra_effort=extra_effort)
-
+                sympy_exp = py2sympy(llm_sol)
                 try:
-                    llm_sol = to_dnf(py2sympy(llm_sol))
+                    llm_sol = to_dnf(sympy_exp)
                     if ref_sol == llm_sol:
                         break
                 except SympifyError as e:
                     assert e
+                    llm_sol = sympy_exp
                     continue
 
             is_default = int(exp in DEFAULT_EXPRESSIONS)
