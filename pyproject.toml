@@ -10,3 +10,8 @@ dependencies = [
     "tabulate==0.10.0",
     "tqdm>=4.67.3",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest==9.0.3",
+]
