@@ -145,6 +145,7 @@ class LogiTest:
         exps += [generate(self.atoms) for _ in range(self.num_exprs)]
 
         logging.info('---begin---')
+        logging.info(f'exps: {exps}')
         model = os.getenv('LOGITEST_LLM_MODEL', Solver.DEFAULT_MODEL)
         solver = Solver()
         tables, extra_effort = [], self.extra_effort
@@ -163,6 +164,10 @@ class LogiTest:
                     assert e
                     llm_sol = sympy_exp
                     continue
+
+            logging.info(f'{exp=}')
+            logging.info(f'{ref_sol=}')
+            logging.info(f'{llm_sol=}')
 
             is_default = int(exp in DEFAULT_EXPRESSIONS)
 
