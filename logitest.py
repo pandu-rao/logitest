@@ -206,7 +206,7 @@ class LogiTest:
         fieldnames = tables[0].keys()
         write_header = not self.csv_file.exists()
         write_header = write_header or not self.csv_file.stat().st_size
-        with open(self.csv_file, 'a') as f:
+        with open(self.csv_file, 'a', newline='') as f:
             writer = csv.DictWriter(
                 f, fieldnames=fieldnames, delimiter=',',
                 quotechar='"', quoting=csv.QUOTE_NONNUMERIC,
