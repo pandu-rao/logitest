@@ -113,12 +113,13 @@ class Solver:
 class LogiTest:
     NUM_EXPRS = 1
     NUM_TRIES, MAX_TRIES = 1, 5
-    DEFAULT_ATOMS = symbols('a, b, c')
+    DEFAULT_ATOMS, MAX_ATOMS = symbols('a, b, c'), 10
     DATA_DIR = PROJECT_ROOT / APP_NAME / 'data'
 
     def __init__(self, *args, **kwargs):
         _atoms = kwargs.get('atoms')
-        self.atoms = symbols(_atoms) if _atoms else self.DEFAULT_ATOMS
+        _atoms = symbols(_atoms) if _atoms else self.DEFAULT_ATOMS
+        self.atoms = _atoms[:self.MAX_ATOMS]
         self.num_exprs = kwargs.get('num_exprs', self.NUM_EXPRS)
         num_tries = kwargs.get('num_tries', self.NUM_TRIES)
         self.num_tries = min(num_tries, self.MAX_TRIES)
