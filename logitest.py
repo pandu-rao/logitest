@@ -64,12 +64,8 @@ def sympy2py(expr):
 
 
 class Solver:
-    MODELS = {
-        'sonnet': 'anthropic/claude-sonnet-4-6',
-        'opus': 'anthropic/claude-opus-4-6',
-    }
-
-    DEFAULT_MODEL = MODELS['sonnet']
+    PROVIDER = 'anthropic/'
+    DEFAULT_MODEL = 'anthropic/claude-sonnet-4-6'
 
     EFFORT_NORMAL = 'No explanations. Only the final simplified form.'
     EFFORT_EXTRA = 'Provide step-by-step explanations of your reasoning.'
@@ -92,6 +88,7 @@ class Solver:
 
     def __init__(self, *args, **kwargs):
         self.model = kwargs.get('model', self.DEFAULT_MODEL)
+        assert self.model.startswith(self.PROVIDER)
         self.key = kwargs.get('key'); assert self.key  # noqa
 
         return
