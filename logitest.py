@@ -64,9 +64,12 @@ def sympy2py(expr):
 
 
 class Solver:
-    DEFAULT_MODEL = 'anthropic/claude-sonnet-4-5'
-    MODEL = os.getenv('LOGITEST_LLM_MODEL', DEFAULT_MODEL)
-    KEY = os.getenv('LOGITEST_LLM_MODEL_API_KEY')
+    MODELS = {
+        'sonnet': 'anthropic/claude-sonnet-4-6',
+        'opus': 'anthropic/claude-opus-4-6',
+    }
+
+    DEFAULT_MODEL = MODELS['sonnet']
 
     EFFORT_NORMAL = 'No explanations. Only the final simplified form.'
     EFFORT_EXTRA = 'Provide step-by-step explanations of your reasoning.'
@@ -87,20 +90,25 @@ class Solver:
     {expression}
     """.strip()
 
-    @classmethod
-    def simplify(cls, expression, extra_effort=False):
+    def __init__(self, *args, **kwargs):
+        self.model = kwargs.get('model', self.DEFAULT_MODEL)
+        self.key = kwargs.get('key'); assert self.key  # noqa
+
+        return
+
+    def simplify(self, expression, extra_effort=False):
         """
         Simplify the expression using the specified model.
         """
 
-        effort = cls.EFFORT_EXTRA if extra_effort else cls.EFFORT_NORMAL
+        effort = self.EFFORT_EXTRA if extra_effort else self.EFFORT_NORMAL
 
-        prompt = cls.MAIN_PROMPT.format(effort=effort, expression=expression)
+        prompt = self.MAIN_PROMPT.format(effort=effort, expression=expression)
 
-        model, key = cls.DEFAULT_MODEL, cls.KEY
+        model, key = self.DEFAULT_MODEL, self.key
         model = llm.get_model(model); model.key = key  # noqa
 
-        system, schema = cls.SYSTEM_PROMPT, cls.SCHEMA
+        system, schema = self.SYSTEM_PROMPT, self.SCHEMA
         result = model.prompt(prompt, system=system, schema=schema)
         result_json = json.loads(result.text())
         solution = result_json['solution']
@@ -117,6 +125,8 @@ class LogiTest:
     DATA_DIR = PROJECT_ROOT / APP_NAME / 'data'
 
     def __init__(self, *args, **kwargs):
+        self.model = kwargs.get('model', os.getenv('LOGITEST_LLM_MODEL'))
+        self.key = kwargs.get('key') or os.getenv('LOGITEST_LLM_MODEL_API_KEY')
         _atoms = kwargs.get('atoms')
         _atoms = symbols(_atoms) if _atoms else self.DEFAULT_ATOMS
         self.atoms = _atoms[:self.MAX_ATOMS]
@@ -147,8 +157,8 @@ class LogiTest:
 
         logging.info('---begin---')
         logging.info(f'exps: {exps}')
-        model = os.getenv('LOGITEST_LLM_MODEL', Solver.DEFAULT_MODEL)
-        solver = Solver()
+
+        solver = Solver(model=self.model, key=self.key)
         tables, extra_effort = [], self.extra_effort
         for i, exp in tqdm(enumerate(exps, start=1), total=len(exps)):
             ref_sol, llm_sol = simplify_logic(exp, force=True), ''
@@ -181,7 +191,7 @@ class LogiTest:
             table['expression'] = str(exp)
             table['ref_solution'] = str(ref_sol)
             table['llm_solution'] = str(llm_sol)
-            table['model'] = model
+            table['model'] = self.model
             table['tries'] = j + 1
             table['extra_effort'] = int(extra_effort)
             table['result'] = int(ref_sol == llm_sol)
@@ -226,6 +236,8 @@ class LogiTest:
 def main():
     description = 'LogiTest'
     parser = ArgumentParser(description=description)
+    parser.add_argument('-m', '--model', dest='model', type=str, default=Solver.DEFAULT_MODEL)
+    parser.add_argument('-k', '--key', dest='key', type=str, default='')
     parser.add_argument('-a', '--atoms', dest='atoms', type=str, default='a, b, c')
     parser.add_argument('-n', '--num-exprs', dest='num_exprs', type=int, default=1)
     parser.add_argument('-t', '--num-tries', dest='num_tries', type=int, default=1)
@@ -238,6 +250,7 @@ def main():
     )
 
     args = parser.parse_args()
+    model, key = args.model, args.key
     atoms, num_exprs, num_tries, seed, extra_effort, include_defaults = (
         args.atoms, args.num_exprs, args.num_tries, args.seed,
         args.extra_effort, args.include_defaults,
@@ -246,6 +259,7 @@ def main():
     retval = 0
 
     logitest = LogiTest(
+        model=model, key=key,
         atoms=atoms, num_exprs=num_exprs, num_tries=num_tries, seed=seed,
         extra_effort=extra_effort, include_defaults=include_defaults,
     )
