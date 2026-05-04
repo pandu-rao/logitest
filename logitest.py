@@ -102,7 +102,7 @@ class Solver:
 
         prompt = self.MAIN_PROMPT.format(effort=effort, expression=expression)
 
-        model, key = self.DEFAULT_MODEL, self.key
+        model, key = self.model, self.key
         model = llm.get_model(model); model.key = key  # noqa
 
         system, schema = self.SYSTEM_PROMPT, self.SCHEMA
