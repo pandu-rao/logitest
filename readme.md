@@ -70,6 +70,7 @@ $ python logitest.py
 
 ```bash
 $ python logitest.py
+$ python logitest.py --model anthropic/claude-opus-4-6
 $ python logitest.py --include-default
 $ python logitest.py --num-exprs 2
 $ python logitest.py --num-exprs 2 --num-tries 2
