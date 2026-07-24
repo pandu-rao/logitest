@@ -17,9 +17,10 @@ import sys; sys.path.append(str(PROJECT_ROOT))  # noqa
 
 import llm  #noqa
 
-from sympy import And, Not, Or, symbols, to_dnf  # noqa
+from sympy import And, Not, Or, symbols, to_dnf, Xor  # noqa
 from sympy import simplify_logic  # noqa
 from sympy.core.sympify import SympifyError  # noqa
+from sympy.logic.inference import satisfiable  # noqa
 
 from tabulate import tabulate  # noqa
 from tqdm import tqdm  # noqa
@@ -68,7 +69,19 @@ class Solver:
     DEFAULT_MODEL = 'anthropic/claude-sonnet-4-6'
 
     EFFORT_NORMAL = 'No explanations. Only the final simplified form.'
-    EFFORT_EXTRA = 'Provide step-by-step explanations of your reasoning.'
+    EFFORT_EXTRA = """
+    Provide step-by-step explanations of your reasoning.
+    Before outputting the final expression, verify it against the original:
+      - Enumerate every variable appearing in the original expression.
+      - If there are 8 or fewer variables, evaluate both the original and
+        simplified expressions across all 2^n possible True/False assignments and
+        confirm they match on every one. If there are more than 8 variables,
+        evaluate at least 30 assignments, including all-True, all-False, and
+        single-variable-True cases.
+      - If any assignment disagrees, the simplification is incorrect: discard it
+        and re-derive from the original expression rather than patching the wrong
+        answer.
+    """
 
     SYSTEM_PROMPT = """
     You are a mathematician well-versed in logic and set theory.
@@ -158,15 +171,16 @@ class LogiTest:
         solver = Solver(model=self.model, key=self.key)
         tables, extra_effort = [], self.extra_effort
         for i, exp in tqdm(enumerate(exps, start=1), total=len(exps)):
+            is_correct = None
             ref_sol, llm_sol = simplify_logic(exp, force=True), ''
-
             py_exp = sympy2py(exp)
             for j in range(self.num_tries):
                 llm_sol = solver.simplify(py_exp, extra_effort=extra_effort)
                 sympy_exp = py2sympy(llm_sol)
                 try:
                     llm_sol = to_dnf(sympy_exp)
-                    if ref_sol == llm_sol:
+                    is_correct = satisfiable(Xor(ref_sol, llm_sol)) is False
+                    if is_correct:
                         break
                 except SympifyError as e:
                     assert e
@@ -191,7 +205,7 @@ class LogiTest:
             table['model'] = self.model
             table['tries'] = j + 1
             table['extra_effort'] = int(extra_effort)
-            table['result'] = int(ref_sol == llm_sol)
+            table['result'] = int(bool(is_correct))
 
             tables.append(table)
 
